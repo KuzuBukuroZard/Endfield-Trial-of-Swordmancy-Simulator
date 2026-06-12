@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>选剑演武 - 抽卡模拟器</title>
+  <link rel="stylesheet" href="card-strategy.css">
+</head>
+<body>
+  <div id="helpModal" class="help-modal" aria-hidden="true">
+    <div class="help-panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="help-head">
+        <h2 id="helpTitle">模拟器说明</h2>
+        <button id="helpClose" class="help-close" type="button" aria-label="关闭帮助">×</button>
+      </div>
+      <div class="help-body">
+        <section>
+          <h3>如何使用</h3>
+          <ul>
+            <li>先在下方配置 1~5 点铭牌的总数量。</li>
+            <li>实际游戏抽到一张后，点击右侧对应铭牌，或手动编辑“已抽铭牌序列”。序列支持 3 或 3:bone-vanguard-x2 这种写法，用小写英文逗号分隔。</li>
+            <li>系统会根据当前牌库和最多抽取次数，判断继续抽牌还是停手。</li>
+            <li>点击抽取铭牌也可以本地模拟随机抽卡。</li>
+          </ul>
+        </section>
+        <section>
+          <h3>模型规则</h3>
+          <ul>
+            <li>累计点数每 11 进位一次，范围在 0~10 之间，10 点为最佳。</li>
+            <li>从 10 后继续抽会进入下一轮，例如 11 变回 0，21 再次达到 10。</li>
+            <li>进入第二轮、第三轮会产生惩罚等级，等级分别为 1、2；每级扣分用于模拟怪物等级提高的风险。</li>
+          </ul>
+        </section>
+        <section>
+          <h3>参数含义</h3>
+          <ul>
+            <li>“抽取期望”会考虑后续每一步都可以理性停手。</li>
+            <li>“冒险阈值”越高，系统越保守，只有优势足够大才建议继续。</li>
+            <li>除自定义牌堆、序列外，还可以定义最多抽取以供娱乐。</li>
+            <li>本工具不代替游戏随机，只用于记录当前局面并模拟风险。</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
+  <main id="app" class="app">
+    <header class="topbar">
+      <div class="top-left"><div>// 选剑演武</div><small>SIMULATION SERVICE · CARD COUNTER</small></div>
+      <div class="mode-title">[ 模拟演算模式 ]</div>
+      <div class="top-right"><button id="helpBtn" class="circle-btn" type="button" aria-label="打开帮助">?</button><button id="resetBtn" class="circle-btn" type="button" aria-label="重置已抽铭牌" title="重置已抽铭牌">×</button></div>
+    </header>
+    <section id="battlefield" class="battlefield">
+      <div class="stage">
+        <div class="enemy-row"><div>ⓘ 敌人信息</div><small>ARITHMETIC PROXY / AUTO STRATEGY</small></div>
+        <div id="slots" class="slots"></div>
+        <div class="track-panel"><div class="track-head"><span>战力点</span><span id="trackCaption">自由演算模式无演算奖励</span></div><div id="track" class="track"></div></div>
+      </div>
+      <aside class="deck">
+        <div class="deck-title"><div>铭牌库剩余</div><small id="deckTotal">0</small></div>
+        <div id="deckList" class="deck-list"></div>
+        <div class="deck-action"><p class="deck-help">点击右侧铭牌把该点数加入“已抽序列”。</p><button id="calculateBtn" class="gold-btn deck-draw-btn" type="button" title="按当前剩余铭牌库随机抽取一张">抽取铭牌</button></div>
+      </aside>
+      <div id="stateToast" class="state-toast"></div>
+    </section>
+    <section class="control-bar">
+      <button id="clearBtn" class="danger-btn" type="button">放弃</button>
+      <div class="command-center"><div id="recommend" class="recommend done">等待演算</div><div id="reason" class="reason">输入牌堆与已抽铭牌后，系统会判断继续抽牌或停牌。</div></div>
+      <div class="action-stack compact"><button id="exampleBtn" class="ghost-btn" type="button">载入示例</button><button id="undoBtn" class="ghost-btn" type="button">撤销一张</button></div>
+    </section>
+    <section class="drawer">
+      <div class="panel">
+        <h2>铭牌库配置</h2>
+        <div class="form-grid">
+          <label>1 点总数<input id="count1" type="number" min="0" step="1" value="5"></label><label>2 点总数<input id="count2" type="number" min="0" step="1" value="5"></label>
+          <label>3 点总数<input id="count3" type="number" min="0" step="1" value="5"></label><label>4 点总数<input id="count4" type="number" min="0" step="1" value="8"></label>
+          <label>5 点总数<input id="count5" type="number" min="0" step="1" value="6"></label><label>最多抽取<input id="maxDraws" type="number" min="1" max="20" step="1" value="5"></label>
+          <label class="wide">已抽铭牌序列<input id="drawn" type="text" value="" placeholder="例如：5,1,3...或带ID。"></label>
+          <label>每级扣分<input id="carryPenalty" type="number" min="0" step="0.1" value="2"></label><label>冒险阈值<input id="epsilon" type="number" min="0" step="0.01" value="0.05"></label>
+        </div>
+        <div id="error" class="error"></div>
+        <p class="small" style="margin-top: 12px;">有效点数按累计点数除以 11 的余数显示；进入第二轮、第三轮会产生惩罚等级 1、2，并按“每级扣分”折算评分，所以第一轮高点数更倾向见好就收。</p>
+      </div>
+      <div class="panel"><h2>演算报告</h2><div id="result"></div></div>
+    </section>
+  </main>
+  <script src="card-strategy.js"></script>
+</body>
+</html>
